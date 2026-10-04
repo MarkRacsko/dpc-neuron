@@ -92,9 +92,9 @@ class DataProcessor:
             file_result = pd.DataFrame(columns=output_columns)
             try:
                 if self.conditions.ratiometric_dye:
-                    cell_cols, data = self.prepare_ratiometric_data(file, options.smoothing_range, options.correction)
+                    cell_cols, data = self.prepare_ratiometric_data(file)
                 else:
-                    cell_cols, data = self.prepare_non_ratiometric_data(file, options.smoothing_range, options.correction)
+                    cell_cols, data = self.prepare_non_ratiometric_data(file)
             except SyntaxError:
                 bad_sheet_files.append(file)
                 continue
@@ -238,15 +238,12 @@ class DataProcessor:
                 with self._error_lock:
                     error_list.append(f"{self.path}")
 
-    def prepare_ratiometric_data(self, file: Path, smoothing_window: int, corr: bool) -> tuple[list[str], np.ndarray]:
+    def prepare_ratiometric_data(self, file: Path) -> tuple[list[str], np.ndarray]:
         """Reads data from Fura2 measurements, then performs background substraction, smoothing, and photobleaching
         correction. Saves processed data to a pickle file as well as returning it.
 
         Args:
               file (Path): The measurement file's path.
-              smoothing_window (int): The average of this many elements will be taken for the smoothing. Defaults to 5,
-            and it should be an odd number.
-              corr (bool): Determines if we're doing photobleaching correction.
 
         Returns:
               tuple[list[str], np.ndarray]: The list contains the cell column names, while the numpy array contains the
@@ -269,11 +266,11 @@ class DataProcessor:
         cells_380 = cells_380 - bgr_380
         
         # smoothing should probably go here
-        cells_340 = uniform_filter1d(cells_340, size=smoothing_window, axis=1, mode='nearest')
-        cells_380 = uniform_filter1d(cells_380, size=smoothing_window, axis=1, mode='nearest')
+        cells_340 = uniform_filter1d(cells_340, size=self.config.input.smoothing_range, axis=1, mode='nearest')
+        cells_380 = uniform_filter1d(cells_380, size=self.config.input.smoothing_range, axis=1, mode='nearest')
 
         # photobleaching correction
-        if corr:
+        if self.config.input.correction:
             matrix = np.hstack((np.ones_like(x_data), x_data))
             coeffs_340, _, _, _ = np.linalg.lstsq(matrix, cells_340, rcond=None)
             coeffs_380, _, _, _ = np.linalg.lstsq(matrix, cells_380, rcond=None)
@@ -290,15 +287,12 @@ class DataProcessor:
 
         return cell_cols, ratios
     
-    def prepare_non_ratiometric_data(self, file:Path, smoothing_window: int, corr: bool) -> tuple[list[str], np.ndarray]:
+    def prepare_non_ratiometric_data(self, file:Path) -> tuple[list[str], np.ndarray]:
         """Reads data from measurements non-ratiometric dyes such as Fluo4, then performs background substraction,
         smoothing, and photobleaching correction. Saves processed data to a pickle file as well as returning it.
 
         Args:
               file (Path): The measurement file's path.
-              smoothing_window (int): The average of this many elements will be taken for the smoothing. Defaults to 5,
-            and it should be an odd number.
-              corr (bool): Determines if we're doing photobleaching correction.
 
         Returns:
               tuple[list[str], np.ndarray]: The list contains the cell column names, while the numpy array contains the
@@ -311,10 +305,10 @@ class DataProcessor:
         
         # normalization and smoothing
         cells = np.apply_along_axis(normalize, 0, cells, baseline=self.treatment_windows["baseline"].stop)
-        cells = uniform_filter1d(cells, size=smoothing_window, axis=1, mode='nearest')
+        cells = uniform_filter1d(cells, size=self.config.input.smoothing_range, axis=1, mode='nearest')
         
         # photobleaching correction
-        if corr: # I know this looks stupid, see the docstring of the make_report method
+        if self.config.input.correction:
             matrix = np.hstack((np.ones_like(x_data), x_data))
             coeffs, _, _, _ = np.linalg.lstsq(matrix, cells, rcond=None)
             coeffs = coeffs[1] # we don't care about the y intercept
