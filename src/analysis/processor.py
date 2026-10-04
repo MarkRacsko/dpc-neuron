@@ -11,7 +11,7 @@ from utilities.custom_types import ProgressBar
 from utilities.validation import validate_metadata
 from utilities.yaml_data import Conditions, Config, Metadata
 
-from .converter import NAME_SHEET_SEP
+from .converter import CACHE_NAME, NAME_SHEET_SEP
 from .processing_functions import (
     baseline_threshold,
     derivate_threshold,
@@ -28,7 +28,7 @@ class DataProcessor:
     def __init__(self, path: Path, config: Config) -> None:
         self.path = path
         self.config = config
-        self.cache_path = path / ".cache"
+        self.cache_path = path / CACHE_NAME
         self.report_path = path / f"{self.config.output.report_name}{path.name}.xlsx"
         self.treatment_col_names: list[str] = []
         self.treatment_windows: dict[str, slice[int]] = {}
