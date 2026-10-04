@@ -9,7 +9,7 @@ def validate_config(config: dict[str, dict[str, Any]]) -> str:
     """Checks the values of the config dictionary, called before we save it to disk.
 
     Args:
-        config (dict[str, dict[str, Any]]): The Python dict representation of our config.toml.
+        config (dict[str, dict[str, Any]]): The Python dict representation of our config.yaml.
 
     Returns:
         str: An error message describing the problems encountered, or an empty string if there are no problems.
@@ -99,11 +99,11 @@ def validate_treatments(treatments: Treatments) -> list[bool]:
     were passed and which failed.
 
     Args:
-        treatments (dict[str, dict[str, int  |  str]]): The treatments section of the metadata file being edited as a
+          treatments (dict[str, dict[str, int  |  str]]): The treatments section of the metadata file being edited as a
         Python dict. The int | str type hint is to make the type checker happy, in reality the input will always be str.
 
     Returns:
-        list[bool]: Booleans representing the success or failure of each test. Is a list because tuples are immutable.
+          list[bool]: Booleans representing the success or failure of each test. Is a list because tuples are immutable.
     """
 
     previous_end: int = 0
@@ -133,12 +133,12 @@ def validate_metadata(folder: str, metadata: dict[str, dict[str, Any]]) -> str:
     """Checks the metadata dictionary before we save it to disk, called by the Save Metadata button's command.
 
     Args:
-        folder (str): The selected folder. Is here to help provide feedback because the editor does not display what
+          folder (str): The selected folder. Is here to help provide feedback because the editor does not display what
         folder was selected.
-        metadata (dict[str, dict[str, Any]]): The folder's metadata.toml as a Python dict.
+          metadata (dict[str, dict[str, Any]]): The folder's metadata.toml as a Python dict.
 
     Returns:
-        str: An error message describing the problems encountered, or an empty string if there are no problems.
+          str: An error message describing the problems encountered, or an empty string if there are no problems.
     """
     errors: str = f"Metadata for folder {folder} has the following errors:"
     starting_len: int = len(errors)

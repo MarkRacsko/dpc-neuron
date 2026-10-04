@@ -71,11 +71,11 @@ class DataProcessor:
         """Encapsulates all data processing work needed to produce a report.
 
         Args:
-              finished_files (tk.IntVar): used to keep track of how many files we have finished processing, for the
-            progress tracker in the GUI.
-
               error_list (list[str]): a list of error messages to display, received from the AnalysisEngine overseeing the
             processing work. If an error occurs, the corresponding message is appended to this list.
+            
+              progress_bar (ProgressBar): the progress bar we're using to provide visual feedback about the work being
+            done. A mo.status.progress_bar in practice, but that's difficult to typehint properly, hence the protocol.
         """
         if not self.need_to_work:
             return
@@ -180,20 +180,25 @@ class DataProcessor:
             with self._file_count_lock:
                 progress_bar.update(increment=1)
                 # Counting the number of individual graphs made would be better, but unfortunately 
-                # the design of mo.status.progres_bar doesn't allow that.
+                # the design of mo.status.progres_bar doesn't allow that. (The total number of steps needs to be
+                # known ahead of time.)
     
     def graph_data(self, x_data: np.ndarray, traces: np.ndarray, col_names: list[str], reactions: pd.DataFrame, save_dir: Path) -> None:
         """Creates line graphs for each cell in this particular measurement file. Is called from within make_report()
         because it needs the cell trace data and that funtion only returns the report DataFrame.
 
         Args:
-            x_data (np.ndarray): The time values as a 1d array.
-            traces (np.ndarray): The ratio data to be plotted.
-            treatments (dict[str, slice[int]]): The dictionary describing what agonist was used between what time points.
+              x_data (np.ndarray): The time values as a 1d array.
+            
+              traces (np.ndarray): The ratio data to be plotted.
+            
+              treatments (dict[str, slice[int]]): The dictionary describing what agonist was used between what time points.
             Called agonist_slices elsewhere.
-            reactions (pd.DataFrame): Those columns of the file result df that contain the reaction True/False values for
+            
+              reactions (pd.DataFrame): Those columns of the file result df that contain the reaction True/False values for
             each agonist used.
-            save_dir (Path): The newly created directory where the graphs are supposed to be saved.
+            
+              save_dir (Path): The newly created directory where the graphs are supposed to be saved.
         """
         frames_per_min = self.conditions.framerate
         majors = [x for x in range(0, len(x_data) + 1, 60)]
@@ -321,25 +326,20 @@ class DataProcessor:
         self.save_processed_data(file, x_data, cells, cell_cols, corr_arg)
         return cell_cols, cells
 
-    # def update_file_count(self, count: IntVar):
-    #     """Provides feedback to the user when a file is finished processing.
-
-    #     Args:
-    #         count (tk.IntVar): The progress tracker shared between all processor instances.
-    #     """
-    #     with self._file_count_lock:
-    #         count.set(count.get() + 1)
-
     def save_processed_data(self, file: Path, x_data: np.ndarray, cell_data: np.ndarray, col_names: list[str], coeffs: np.ndarray | None) -> None:
         """Saves processed Ca traces and photobleaching correction coefficients to pickle files in the cache.
 
         Args:
-            file (Path): The measurement file's path.
-            x_data (np.ndarray): The time values.
-            cell_data (np.ndarray): The measurement data after it has been transformed by the relevant data preparation
+              file (Path): The measurement file's path.
+            
+              x_data (np.ndarray): The time values.
+            
+              cell_data (np.ndarray): The measurement data after it has been transformed by the relevant data preparation
             method.
-            col_names (list[str]): The names of columns in the Excel file where cell data is found.
-            coeffs (np.ndarray | None): The coefficients used for photobleaching correction. None if we are not doing
+            
+              col_names (list[str]): The names of columns in the Excel file where cell data is found.
+            
+              coeffs (np.ndarray | None): The coefficients used for photobleaching correction. None if we are not doing
             correction.
         """
         col_names = ["Time"] + col_names

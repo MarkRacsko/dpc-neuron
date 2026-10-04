@@ -24,8 +24,8 @@ class Converter:
         pickled file. Uses calamine because it is a bit faster than openpyxl.
 
         Args:
-            finished_files (IntVar): A tk variable received from the GUI to keep track of how many files have been
-            finished.
+              progress_bar (ProgressBar): the progress bar we're using to provide visual feedback about the work being
+            done. A mo.status.progress_bar in practice, but that's difficult to typehint properly, hence the protocol.
         """
         def work(folder: Path, cache_path: Path, files: list[Path]):
             for file in files:
@@ -62,8 +62,8 @@ class Converter:
         """Converts the cached pickle files back into Excel, overwriting the original files.
 
         Args:
-            finished_files (IntVar): A tk variable received from the GUI to keep track of how many files have been
-            finished.
+              progress_bar (ProgressBar): the progress bar we're using to provide visual feedback about the work being
+            done. A mo.status.progress_bar in practice, but that's difficult to typehint properly, hence the protocol.
         """
         def work(folder: Path, cache_path: Path):
             cached_files = [f for f in cache_path.glob("*.pkl")]

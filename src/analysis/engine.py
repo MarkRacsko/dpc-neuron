@@ -13,8 +13,9 @@ class AnalysisEngine:
     """Orchestrates data processing and presents a simpler interface to main.
 
     Attributes:
-        config (dict[str, dict[str, str]]): The config file as a Python dict.
-        repeat (bool): The --repeat command line flag as a bool. Tells the subdirectory level processors to skip already
+          config (dict[str, dict[str, str]]): The config file as a Python dict.
+        
+          repeat (bool): The checkbox value as a bool. Tells the subdirectory level processors to skip already
         processed directories.
     """
     def __init__(self, config: Config, repeat: bool) -> None:
@@ -28,7 +29,7 @@ class AnalysisEngine:
         """Creates a new DataProcessor object for the given path and appends it to a (private) list.
 
         Returns:
-            list[str]: A list of error messages produced by the individual subdirectory level processor objects.
+              list[str]: A list of error messages produced by the individual subdirectory level processor objects.
             Empty if no errors occured.
         """
         for path in self.config.input.target_folder.iterdir():

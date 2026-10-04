@@ -21,11 +21,14 @@ def baseline_threshold(cell_data: np.ndarray, agonist_slices: dict[str, slice[in
     comparing the response amplitude with the mean of the baseline + sd_mult * baseline standard deviation.
 
     Args:
-        cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
-        agonist_slices (dict[str, slice[int]]): A dictionary mapping agonist names to the indices where each agonist was
-        applied.
-        file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
-        sd_mult (int): Determines by how many standard deviations must a cell's response exceed the baseline mean to be
+          cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
+        
+          agonist_slices (dict[str, slice[int]]): Maps agonist names (treatments) to the time windows (indices) where 
+        each was applied.
+        
+          file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
+        
+          sd_mult (int): Determines by how many standard deviations must a cell's response exceed the baseline mean to be
         considered positive for any given agonist.
     """
     baseline_means = cell_data[:,agonist_slices["baseline"]].mean(axis=1, keepdims=True)
@@ -47,13 +50,17 @@ def previous_threshold(cell_data: np.ndarray, agonist_slices: dict[str, slice[in
     sd_mult * baseline standard deviation.
 
     Args:
-        cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
-        agonist_slices (dict[str, slice[int]]): A dictionary mapping agonist names to the indices where each agonist was
-        applied.
-        file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
-        sd_mult (int): Determines by how many standard deviations must a cell's response exceed the mean of the last 10
+          cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
+        
+          agonist_slices (dict[str, slice[int]]): Maps agonist names (treatments) to the time windows (indices) where 
+        each was applied.
+        
+          file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
+        
+          sd_mult (int): Determines by how many standard deviations must a cell's response exceed the mean of the last 10
         values in the previous agonist's time window to be considered positive for any given agonist.
     """
+    
     baseline_means = cell_data[:,agonist_slices["baseline"]].mean(axis=1, keepdims=True)
     baseline_stdevs = cell_data[:,agonist_slices["baseline"]].std(axis=1, mean=baseline_means, keepdims=False)
 
@@ -77,13 +84,17 @@ def derivate_threshold(cell_data: np.ndarray, agonist_slices: dict[str, slice[in
     the baseline's first derivative.
 
     Args:
-        cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
-        agonist_slices (dict[str, slice[int]]): A dictionary mapping agonist names to the indices where each agonist was
-        applied.
-        file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
-        sd_mult (int): Determines by how many standard deviations must a cell's response exceed the mean of the
+          cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
+        
+          agonist_slices (dict[str, slice[int]]): Maps agonist names (treatments) to the time windows (indices) where 
+        each was applied.
+        
+          file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
+        
+          sd_mult (int): Determines by how many standard deviations must a cell's response exceed the mean of the
         baseline's first derivative to be considered positive for any given agonist.
     """
+    
     derivs = np.gradient(f=cell_data, axis=1)
     baseline_deriv_means = derivs[:,agonist_slices["baseline"]].mean(axis=1, keepdims=True)
     baseline_deriv_stdevs = derivs[:,agonist_slices["baseline"]].std(axis=1, mean=baseline_deriv_means, keepdims=False)
