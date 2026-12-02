@@ -108,11 +108,11 @@ def _(
         selections = (process_check.value, sum_check.value, graph_check.value)
         toast_title = "Success!" if any(selections) else "No work was done!"
         toast_message = MESSAGES[selections]
-    
+
         with mo.status.progress_bar(total=n_files) as pb:
             pb.update(increment=0, title="Converting", subtitle="Please wait...")
             converter.convert_to_pickle(pb) # This cannot be safely called any earlier. Does nothing if the user already clicked Convert to cache.
-    
+
             if process_check.value:
                 pb.update(increment=0, title="Processing data", subtitle="Please wait...")
                 errors = analysis_engine.process_data(pb) # the error list
@@ -355,11 +355,14 @@ def _(mo):
     - Do something about the fact that the two file browsers display the same thing yet behave differently.
 
     ## New functionality to implement:
+    - Allow for agonist -> agonist + antagonist type measurements: add a processing function that takes minimums not maximums, let the user indicate which treatment requires which type of processing, update metadata structure and processor.make_report to accomodate this
     - Use mo.ui.dataframe and/or mo.ui.data_explorer widget(s) to let the user inspect results
     - Architectural change: let the user decide which folders to include in the analysis, instead of using all subfolders in the selected folder
     - Make the metadata editor clearly indicate which folder's data we're looking at
     - Add more filters to exclude bad cells
     - Maybe let the user choose which fitlers to use
+    - Disallow renaming or deleting the first row of the metadata table, since the "baseline" name is hardcoded everywhere else. Or not hardcode it but this change seems easier.
+    - Change the treatment section to a table layout with number inputs instead of this current range idea.
     """)
     return
 
