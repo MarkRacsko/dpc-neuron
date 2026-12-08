@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.23.15"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium")
 
 
@@ -143,7 +143,6 @@ def _(
         with mo.status.progress_bar(total=n_files, title="Converting", subtitle="Please wait...") as pb:
             converter.convert_to_excel(pb)
         mo.status.toast(title="Success", description="Finished converting files to Excel format.")
-    return
 
 
 @app.cell
@@ -183,7 +182,6 @@ def _(
         mo.output.replace(mo.vstack([config_section_1, config_section_2, save_config_btn]))
     else:
         mo.output.clear()
-    return
 
 
 @app.cell
@@ -197,7 +195,6 @@ def _(metadata_file, mo):
         metadata_file,
     ])
     mo.vstack([metadata_header, metadata_section_1])
-    return
 
 
 @app.cell
@@ -221,13 +218,12 @@ def _(
         treatment_stack
     ])
     metadata_section_2
-    return
 
 
 @app.cell
 def _(mo):
     get_rows, set_rows = mo.state([
-        {"name": "baseline", "range": [0, 60]}
+        {"name": "New", "range": (0, 50)}
     ])
     # What this state is:
     # A list of dictionaries, where each dict stores the following:
@@ -240,12 +236,14 @@ def _(mo):
 @app.cell
 def _(get_rows, mo, set_rows, ui_container):
     def add_row(_):
-        set_rows(ui_container.value + [{"name": "New", "range": [0, 50]}])
+        set_rows(ui_container.value[1:] + [{"name": "New", "range": (0, 50)}])
 
     def remove_row(_):
         current_rows = get_rows()
-        current_rows.pop() # remove last element
-        set_rows(current_rows)
+        if len(current_rows) > 0:
+            current_rows.pop() # remove last element, but only if there is at least 1 -- baseline should never be removed
+                               # keep in mind that the baseline is no longer part of mo.state! empty state means there is only the baseline
+            set_rows(current_rows)
 
     add_btn = mo.ui.button(label="Add new row", on_click=add_row)
     remove_btn = mo.ui.button(label="Remove last row", on_click=remove_row)
@@ -254,13 +252,26 @@ def _(get_rows, mo, set_rows, ui_container):
 
 @app.cell
 def _(frame_number, get_rows, mo):
-    ui_container = mo.ui.array([
+    ui_elements = [
+        mo.ui.dictionary({
+            "name": mo.ui.text(value="baseline", disabled=True),
+            "range": mo.ui.range_slider(
+                0, frame_number.value, value=(0, 60), full_width=True
+            )
+        })
+    ]
+
+    ui_elements += [
         mo.ui.dictionary({
             "name": mo.ui.text(value=row["name"]),
-            "range": mo.ui.range_slider(0, frame_number.value, value=row["range"], full_width=True)
+            "range": mo.ui.range_slider(
+                0, frame_number.value, value=row["range"], full_width=True
+            )
         })
         for row in get_rows()
-    ])
+    ]
+
+    ui_container = mo.ui.array(ui_elements)
 
     rows_layout = mo.vstack([
         mo.hstack([row["name"], row["range"]], justify="start")
@@ -361,10 +372,8 @@ def _(mo):
     - Make the metadata editor clearly indicate which folder's data we're looking at
     - Add more filters to exclude bad cells
     - Maybe let the user choose which fitlers to use
-    - Disallow renaming or deleting the first row of the metadata table, since the "baseline" name is hardcoded everywhere else. Or not hardcode it but this change seems easier.
     - Change the treatment section to a table layout with number inputs instead of this current range idea.
     """)
-    return
 
 
 @app.cell
@@ -480,7 +489,6 @@ def _(mo):
         test_pb.update(1)
         sleep(0.5)
         test_pb.update(-2)
-    return
 
 
 if __name__ == "__main__":
