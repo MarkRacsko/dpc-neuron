@@ -14,7 +14,7 @@ CONFIG_TEMPLATE = {
     }
 }
 
-# this is used to create new metadata if the user selects a folder without a metadata.toml file
+# this is used to create new metadata if the user selects a folder without a metadata.yaml file
 METADATA_TEMPLATE = {
     "conditions": {
         "ratiometric_dye": True,

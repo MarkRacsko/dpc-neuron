@@ -135,7 +135,7 @@ def validate_metadata(folder: str, metadata: dict[str, dict[str, Any]]) -> str:
     Args:
           folder (str): The selected folder. Is here to help provide feedback because the editor does not display what
         folder was selected.
-          metadata (dict[str, dict[str, Any]]): The folder's metadata.toml as a Python dict.
+          metadata (dict[str, dict[str, Any]]): The folder's metadata.yaml as a Python dict.
 
     Returns:
           str: An error message describing the problems encountered, or an empty string if there are no problems.
@@ -170,7 +170,7 @@ def validate_metadata(folder: str, metadata: dict[str, dict[str, Any]]) -> str:
         if not treatment_errors[1]:
             errors += "\nAll agonists must have smaller begin values than end values."
         if not treatment_errors[2]:
-            errors += "\nAll begin values must be greater than or equal to the previous row's end value."
+            errors += "\nAll begin values must be greater than or equal s the previous row's end value."
     except KeyError:
         errors += "\nTreatments section missing or incorrectly named."
 
