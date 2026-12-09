@@ -223,20 +223,21 @@ def _(
 @app.cell
 def _(mo):
     get_rows, set_rows = mo.state([
-        {"name": "New", "range": (0, 50)}
+        {"name": "New", "begin": 0, "end": 50, "antagonist": False}
     ])
     # What this state is:
     # A list of dictionaries, where each dict stores the following:
     # name: the string entered into the text box
-    # range: the current settings of the range selector -- max value is frame_number.value
-    # range is a list not a tuple because that's what range_slider.value returns
+    # begin: frame number where the given treatment begins
+    # end: frame number where the given treatment ends
+    # antagonist: was this treatment an agonist or antagonist?
     return get_rows, set_rows
 
 
 @app.cell
 def _(get_rows, mo, set_rows, ui_container):
     def add_row(_):
-        set_rows(ui_container.value[1:] + [{"name": "New", "range": (0, 50)}])
+        set_rows(ui_container.value[1:] + [{"name": "New", "begin": 0, "end": 50, "antagonist": False}])
 
     def remove_row(_):
         current_rows = get_rows()
@@ -251,22 +252,22 @@ def _(get_rows, mo, set_rows, ui_container):
 
 
 @app.cell
-def _(frame_number, get_rows, mo):
+def _(get_rows, mo):
     ui_elements = [
         mo.ui.dictionary({
             "name": mo.ui.text(value="baseline", disabled=True),
-            "range": mo.ui.range_slider(
-                0, frame_number.value, value=(0, 60), full_width=True
-            )
+            "begin": mo.ui.number(start=0, stop=1000000, step=1, value=0),
+            "end": mo.ui.number(start=0, stop=1000000, step=1, value=60),
+            "antagonist": mo.ui.switch(value=False, disabled=True)
         })
     ]
 
     ui_elements += [
         mo.ui.dictionary({
             "name": mo.ui.text(value=row["name"]),
-            "range": mo.ui.range_slider(
-                0, frame_number.value, value=row["range"], full_width=True
-            )
+            "begin": mo.ui.number(start=0, stop=1000000, step=1, value=row["begin"]),
+            "end": mo.ui.number(start=0, stop=1000000, step=1, value=row["end"]),
+            "antagonist": mo.ui.switch(value=row["antagonist"])
         })
         for row in get_rows()
     ]
@@ -274,8 +275,20 @@ def _(frame_number, get_rows, mo):
     ui_container = mo.ui.array(ui_elements)
 
     rows_layout = mo.vstack([
-        mo.hstack([row["name"], row["range"]], justify="start")
-        for row in ui_container
+        mo.hstack([
+            mo.md("**Name**"),
+            mo.md("**Begin**"),
+            mo.md("**End**"),
+            mo.md("**Antagonist**"),
+        ], justify="start"),
+
+        *[
+            mo.hstack(
+                [row["name"], row["begin"], row["end"], row["antagonist"]],
+                justify="start"
+            )
+            for row in ui_container
+        ]
     ])
     return rows_layout, ui_container
 
@@ -372,7 +385,6 @@ def _(mo):
     - Make the metadata editor clearly indicate which folder's data we're looking at
     - Add more filters to exclude bad cells
     - Maybe let the user choose which fitlers to use
-    - Change the treatment section to a table layout with number inputs instead of this current range idea.
     """)
 
 
@@ -417,7 +429,7 @@ def _(METADATA_TEMPLATE, Metadata, Path, Treatments, get_rows, yaml):
         new_treatments_obj = Treatments()
 
         for row in rows:
-            begin, end = row["range"] # we are unpacking a 2 item list, so this is fine
+            begin, end = row["being"], row["end"]
             new_treatments_obj[row["name"]] = (begin, end)
 
         metadata.treatments = new_treatments_obj
@@ -436,7 +448,7 @@ def _(Treatments, deepcopy, metadata, metadata_file, mo, ui_container, yaml):
         new_treatments_obj = Treatments()
 
         for row in ui_container.value:
-            begin, end = row["range"] # we are unpacking a 2 item list, so this is fine
+            begin, end = row["being"], row["end"]
             new_treatments_obj[row["name"]] = (begin, end)
 
         current_metadata.treatments = new_treatments_obj
@@ -489,6 +501,11 @@ def _(mo):
         test_pb.update(1)
         sleep(0.5)
         test_pb.update(-2)
+
+
+@app.cell
+def _():
+    return
 
 
 if __name__ == "__main__":

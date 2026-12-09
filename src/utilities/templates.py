@@ -26,7 +26,8 @@ METADATA_TEMPLATE = {
     "treatments": {
         "baseline": {
             "begin": 0,
-            "end": 60
+            "end": 60,
+            "antagonist": False
         }
     }
 }

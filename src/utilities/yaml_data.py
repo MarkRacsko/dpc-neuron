@@ -63,7 +63,7 @@ class Metadata:
         self.treatments = Treatments()
 
         for key, values in treatments_as_dict.items():
-            self.treatments[key] = (values["begin"], values["end"])
+            self.treatments[key] = (values["begin"], values["end"], values["antagonist"])
 
     def to_dict(self) -> dict[str, dict[str, Any]]:
         result = {}
@@ -96,9 +96,9 @@ class Treatments:
     def __getitem__(self, item: str):
         return self.treatment_dict[item]
     
-    def __setitem__(self, item: str, values: tuple[str, str]):
-        begin, end = values
-        self.treatment_dict[item] = _Treatment(begin, end)
+    def __setitem__(self, item: str, values: tuple[str, str, bool]):
+        begin, end, antagonist = values
+        self.treatment_dict[item] = _Treatment(begin, end, antagonist)
 
     def __delitem__(self, item: str):
         del self.treatment_dict[item]
@@ -120,7 +120,7 @@ class Treatments:
         """
         result: dict[str, _Treatment] = {}
         for name, treatment in self.treatment_dict.items():
-            begin_value, end_value = treatment.values
+            begin_value, end_value = treatment.begin, treatment.end
             if begin_value == "" and end_value == "":
                 # this is an empty row, exclude it
                 continue
@@ -129,7 +129,7 @@ class Treatments:
                 raise ValueError
             else:
                 # this row is good
-                result[name] = _Treatment(begin_value, end_value)
+                result[name] = treatment
 
         self.treatment_dict = result
 
@@ -137,7 +137,4 @@ class Treatments:
 class _Treatment:
     begin: TimeValue
     end: TimeValue
-
-    @property
-    def values(self) -> tuple[TimeValue, TimeValue]:
-        return (self.begin, self.end)
+    antagonist: bool
