@@ -73,13 +73,13 @@ def _(
     ])
 
     mo.vstack([top_section_0, top_section_1, top_section_2], gap=1.5)
-    return graph_check, process_check, sum_check
+    return graph_check, process_check, repeat_check, sum_check
 
 
 @app.cell
 def _(AnalysisEngine, Converter, config: "Config"):
     # these wont work just yet
-    analysis_engine = AnalysisEngine(config, True) # the True is for repeat, I think this object needs a bit of a redesign
+    analysis_engine = AnalysisEngine(config)
     analysis_engine.create_processor_instances() # This should not be able to fail. The reason it needs to be here is that we need to know the total number of measurement files in order to create a mo.status.progress_bar instance. IF the target folder in the config is not yet correct, that's not going to be a problem. When the user selects the correct folder, this cell will rerun.
     converter = Converter(config.input.target_folder, config.output.report_name)
     return analysis_engine, converter
@@ -97,6 +97,7 @@ def _(
     graph_check,
     mo,
     process_check,
+    repeat_check,
     sum_check,
 ):
     # FUNCTIONALITY
@@ -104,6 +105,12 @@ def _(
 
     # Analysis
     if analysis.value:
+        if repeat_check.value:
+            analysis_engine.repeat = True
+        else:
+            analysis_engine.repeat = False
+        # It's okay to set this attribute here because it is only used when AnalysisEngine.process_data is called. (The Processor class receives this information as an argument to its preprocessing method, which is only called in AnalysisEngine.process_data)
+        
         # 1st number: processing y/n, 2nd: summary y/n, 3rd: graphing y/n
         selections = (process_check.value, sum_check.value, graph_check.value)
         toast_title = "Success!" if any(selections) else "No work was done!"

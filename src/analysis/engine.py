@@ -18,10 +18,10 @@ class AnalysisEngine:
           repeat (bool): The checkbox value as a bool. Tells the subdirectory level processors to skip already
         processed directories.
     """
-    def __init__(self, config: Config, repeat: bool) -> None:
+    def __init__(self, config: Config) -> None:
         self.config = config
         self._processors: list[DataProcessor] = []
-        self.repeat = repeat
+        self.repeat = False # somewhat redundant as the frontend will set this based on the value of the repeat checkbox
         self.experiments: dict[ExperimentalCondition, list[ExperimentalData]]
         self.number_of_files: int
 
