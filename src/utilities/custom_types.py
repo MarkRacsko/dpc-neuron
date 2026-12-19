@@ -13,6 +13,8 @@ type ExperimentalData = tuple[str, pd.Series] # the string is the folder name wh
 
 # This is used in utilities.yaml_data.py, by the Treatment class:
 type TimeValue = int | str
+# This is probably no longer needed, but will need to test it.
+# Original explanation:
 # This is used in the _Treatment class for the begin and end values of agonist treatments. The reason it exists is that
 # the way my validation and data processing functions work makes it so that these fields cannot be declared as
 # just int or just str. (And I don't want to redesign the whole thing at this point.)

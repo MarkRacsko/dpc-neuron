@@ -9,7 +9,7 @@ from scipy.ndimage import uniform_filter1d
 
 from utilities.custom_types import ProgressBar
 from utilities.validation import validate_metadata
-from utilities.yaml_data import Conditions, Config, Metadata
+from utilities.yaml_data import Conditions, Config, Metadata, Treatments
 
 from .converter import CACHE_NAME, NAME_SHEET_SEP
 from .processing_functions import (
@@ -31,10 +31,10 @@ class DataProcessor:
         self.cache_path = path / CACHE_NAME
         self.report_path = path / f"{self.config.output.report_name}{path.name}.xlsx"
         self.treatment_col_names: list[str] = []
-        self.treatment_windows: dict[str, slice[int]] = {}
         self.report: pd.DataFrame | None = None
         self.need_to_work: bool = True
         self.conditions: Conditions
+        self.treatments: Treatments
         self.measurement_files = [f for f in self.path.glob("*.xlsx") if f != self.report_path]
 
     def preprocessing(self, repeat: bool) -> str | None:
@@ -59,9 +59,9 @@ class DataProcessor:
             return f"\n- {self.path}."
 
         self.conditions = metadata.conditions
+        self.treatments = metadata.treatments
 
-        for agonist_name, treatment_obj in metadata.treatments.items():
-            self.treatment_windows[agonist_name] = slice(int(treatment_obj.begin), int(treatment_obj.end))
+        for agonist_name in self.treatments:
             if agonist_name == "baseline":
                 continue
             self.treatment_col_names.append(agonist_name + "_reaction")
@@ -83,7 +83,6 @@ class DataProcessor:
         options = self.config.input
         output_columns = ["cell_ID", "condition", "cell_type"] + self.treatment_col_names
 
-        # self.report = pd.DataFrame(columns=output_columns)
         results: list[pd.DataFrame] = []
         cell_ID: int = 0
         bad_groups_files: list[Path] = []
@@ -98,8 +97,7 @@ class DataProcessor:
             except SyntaxError:
                 bad_sheet_files.append(file)
                 continue
-            # measurements with neurons only will be called "neuron only {number}.xlsx" whereas neuron + DPC is going to
-            # be "neuron + DPC {number}.xlsx"
+
             group1: str = self.conditions.group1
             group2: str = self.conditions.group2
             
@@ -116,13 +114,13 @@ class DataProcessor:
             # do in main before reading any measurement data from disk, so if the program's gonna crash it does so quickly
             match options.method:
                 case "baseline":
-                    baseline_threshold(data, self.treatment_windows, file_result, options.SD_multiplier)
+                    baseline_threshold(data, self.treatments, file_result, options.SD_multiplier)
                 case "previous":
-                    previous_threshold(data, self.treatment_windows, file_result, options.SD_multiplier)
+                    previous_threshold(data, self.treatments, file_result, options.SD_multiplier)
                 case "derivative":
-                    derivate_threshold(data, self.treatment_windows, file_result, options.SD_multiplier)
+                    derivate_threshold(data, self.treatments, file_result, options.SD_multiplier)
 
-            neuron_filter(data, self.treatment_windows, file_result, options.amp_threshold, options.cv_threshold)
+            neuron_filter(data, self.treatments, file_result, options.amp_threshold, options.cv_threshold)
 
             number_of_cells = data.shape[0]
             file_result["cell_ID"] = [x for x in range(cell_ID, cell_ID + number_of_cells)]
@@ -218,17 +216,17 @@ class DataProcessor:
             ymin, ymax = ax.get_ylim()
             agonist_label_y = ymin - (ymax - ymin) * 0.2
             reaction_label_y = ymin - (ymax - ymin) * 0.25
-            for name, time_slice in self.treatment_windows.items():
+            for name, treatment in self.treatments.items():
                 if name == "baseline":
                     continue
-                ax.axvline(x=time_slice.start, c="black")
-                if time_slice.stop < max_t:
+                ax.axvline(x=treatment.begin, c="black")
+                if treatment.end < max_t:
                     # we don't want to draw the second line for the final slice
-                    ax.axvline(x=time_slice.stop, c="black")
-                ax.text(x=time_slice.start, y=agonist_label_y, s=name)
+                    ax.axvline(x=treatment.begin, c="black")
+                ax.text(x=treatment.begin, y=agonist_label_y, s=name)
                 # this next line is supposed to print TRUE under a given agonist name if the program thinks that cell
                 # reacts to that agonist and FALSE otherwise
-                ax.text(x=time_slice.start, y=reaction_label_y, s=str(reactions.at[i, f"{name}_reaction"]).upper())
+                ax.text(x=treatment.begin, y=reaction_label_y, s=str(reactions.at[i, f"{name}_reaction"]).upper())
 
             # Cell numbering is 0 indexed on purpose!
             fig.suptitle(f"{cell_name}")
@@ -309,7 +307,7 @@ class DataProcessor:
         x_data, bgr = x_data[:, np.newaxis], bgr[:, np.newaxis]
         
         # normalization and smoothing
-        cells = np.apply_along_axis(normalize, 0, cells, baseline=self.treatment_windows["baseline"].stop)
+        cells = np.apply_along_axis(normalize, 0, cells, baseline=self.treatments["baseline"].end)
         cells = uniform_filter1d(cells, size=self.config.input.smoothing_range, axis=1, mode='nearest')
         
         # photobleaching correction

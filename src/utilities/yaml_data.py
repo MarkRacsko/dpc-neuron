@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .custom_types import TimeValue
+#from .custom_types import TimeValue
 
 
 @dataclass(init=False)
@@ -96,7 +96,7 @@ class Treatments:
     def __getitem__(self, item: str):
         return self.treatment_dict[item]
     
-    def __setitem__(self, item: str, values: tuple[str, str, bool]):
+    def __setitem__(self, item: str, values: tuple[int, int, bool]):
         begin, end, antagonist = values
         self.treatment_dict[item] = _Treatment(begin, end, antagonist)
 
@@ -135,6 +135,6 @@ class Treatments:
 
 @dataclass
 class _Treatment:
-    begin: TimeValue
-    end: TimeValue
+    begin: int
+    end: int
     antagonist: bool
