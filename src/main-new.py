@@ -110,7 +110,7 @@ def _(
         else:
             analysis_engine.repeat = False
         # It's okay to set this attribute here because it is only used when AnalysisEngine.process_data is called. (The Processor class receives this information as an argument to its preprocessing method, which is only called in AnalysisEngine.process_data)
-        
+    
         # 1st number: processing y/n, 2nd: summary y/n, 3rd: graphing y/n
         selections = (process_check.value, sum_check.value, graph_check.value)
         toast_title = "Success!" if any(selections) else "No work was done!"
@@ -386,7 +386,7 @@ def _(mo):
     - Do something about the fact that the two file browsers display the same thing yet behave differently.
 
     ## New functionality to implement:
-    - Allow for agonist -> agonist + antagonist type measurements: add a processing function that takes minimums not maximums, let the user indicate which treatment requires which type of processing, update metadata structure and processor.make_report to accomodate this
+    - Test new antagonist measurement functionality
     - Use mo.ui.dataframe and/or mo.ui.data_explorer widget(s) to let the user inspect results
     - Architectural change: let the user decide which folders to include in the analysis, instead of using all subfolders in the selected folder
     - Make the metadata editor clearly indicate which folder's data we're looking at

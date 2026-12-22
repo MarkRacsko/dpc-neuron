@@ -13,11 +13,9 @@ from utilities.yaml_data import Conditions, Config, Metadata, Treatments
 
 from .converter import CACHE_NAME, NAME_SHEET_SEP
 from .processing_functions import (
-    baseline_threshold,
-    derivate_threshold,
     neuron_filter,
     normalize,
-    previous_threshold,
+    process_responses_v3,
 )
 
 
@@ -112,13 +110,14 @@ class DataProcessor:
             # determine if cells react to each of the agonists, and how big the response amplitudes are
             # no default case because we already have a guard clause to make sure these 3 are the only options, which we
             # do in main before reading any measurement data from disk, so if the program's gonna crash it does so quickly
-            match options.method:
-                case "baseline":
-                    baseline_threshold(data, self.treatments, file_result, options.SD_multiplier)
-                case "previous":
-                    previous_threshold(data, self.treatments, file_result, options.SD_multiplier)
-                case "derivative":
-                    derivate_threshold(data, self.treatments, file_result, options.SD_multiplier)
+            # match options.method:
+            #     case "baseline":
+            #         baseline_threshold(data, self.treatments, file_result, options.SD_multiplier)
+            #     case "previous":
+            #         previous_threshold(data, self.treatments, file_result, options.SD_multiplier)
+            #     case "derivative":
+            #         derivate_threshold(data, self.treatments, file_result, options.SD_multiplier)
+            process_responses_v3(data, self.treatments, options.SD_multiplier, file_result)
 
             neuron_filter(data, self.treatments, file_result, options.amp_threshold, options.cv_threshold)
 

@@ -135,3 +135,50 @@ def neuron_filter(cell_data: np.ndarray, treatments: Treatments, file_result: pd
 
     file_result["KCl amp filter"] = amp_mask
     file_result["KCl cv filter"] = cv_mask
+
+def process_responses_v3(cell_data: np.ndarray, treatments: Treatments,  sd_mult: int, file_result: pd.DataFrame):
+    """Determines which agonists and antagonists cells reacted to and measures response amplitudes.
+
+    Reaction state is determined by comparing the response extremum with a threshold
+    calculated using the selected method and the baseline standard deviation.
+    Amplitudes represent the magnitude of the response, regardless of its direction.
+    
+    Args:
+          cell_data (np.ndarray): The 2d numpy array representing data from all cells in the given measurement.
+        
+          treatments (Treatments): Maps agonist names (treatments) to _Treatment objects which describe when each was 
+        applied and if it should be treated as an agonist or agonist + antagonist combination.
+        
+          sd_mult (int): Determines by how many standard deviations must a cell's response exceed the mean of the
+        baseline's first derivative to be considered positive for any given agonist.
+        
+          file_result (pd.DataFrame): The DataFrame storing all output for this measurement file.
+    """
+
+    baseline_idx = slice(treatments["baseline"].begin, treatments["baseline"].end)
+    baseline_means = cell_data[:, baseline_idx].mean(axis=1)
+    baseline_stdevs = cell_data[:, baseline_idx].std(axis=1)
+
+    for agonist, treatment in treatments.items():
+        if agonist == "baseline":
+            continue
+
+        treatment_idx = slice(treatment.begin, treatment.end)
+
+        prev_means = cell_data[:, treatment_idx.start - 10:treatment_idx.start].mean(axis=1)
+        maximums = cell_data[:, treatment_idx].max(axis=1)
+        base_amplitudes = maximums - baseline_means
+
+        if not treatment.antagonist:
+            # agonist alone
+            reactions = maximums > prev_means + sd_mult * baseline_stdevs
+            prev_amplitudes = maximums - prev_means
+        else:
+            # agonist + antagonist combination
+            minimums = cell_data[:, treatment_idx].min(axis=1)
+            reactions = np.full(minimums.shape, np.nan) # reaction determination doesn't make much sense in this case
+            prev_amplitudes = prev_means - minimums
+
+        file_result[f"{agonist}_reaction"] = reactions
+        file_result[f"{agonist}_base_amp"] = base_amplitudes
+        file_result[f"{agonist}_prev_amp"] = prev_amplitudes
